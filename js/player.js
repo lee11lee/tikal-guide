@@ -41,7 +41,7 @@ export const player = {
       satz = Math.min(Math.max(0, Math.round(sekunde)), saetze.length - 1);
     }
     merke({ aktuell: neu.id, sekunde });
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: neu.titel, artist: 'Tikal Guide', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: neu.titel, artist: 'Maya Guide', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
     melde();
     return true;
   },

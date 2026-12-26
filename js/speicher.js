@@ -1,6 +1,6 @@
 // Dauerhafter Speicher: Zustand im localStorage, Tondateien (MP3) in IndexedDB. Beides bleibt ohne Internet erhalten.
 const ZUSTAND = 'tikal-zustand';
-const START = { aktuell: null, sekunde: 0, besucht: [], tour: false, auto: true, tempo: 1, stimme: 'Charon', schluessel: '', test: null, karte: null };
+const START = { aktuell: null, sekunde: 0, besucht: [], tour: false, tourId: null, auto: true, tempo: 1, stimme: 'Charon', schluessel: '', test: null, karte: null };
 export const zustand = { ...START, ...lies(), test: null }; // Probelauf gilt nur bis zum Schließen
 function lies() { try { return JSON.parse(localStorage.getItem(ZUSTAND)) || {}; } catch { return {}; } }
 export function merke(neu = {}) {

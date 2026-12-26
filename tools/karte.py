@@ -1,18 +1,39 @@
-# Erzeugt js/karte.js: Wege, Gebäude und Route, nachgezeichnet aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL).
-# Rahmen: g = Gesamtbild, w/e/n = vergrößerte Ausschnitte, b = östliches Bild. Alle werden in g umgerechnet, dann in Meter.
+# Erzeugt js/karte.js: Wege, Gebäude und Wegenetz, nachgezeichnet aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL).
+# Jede Linie nennt den Bildausschnitt, aus dem sie stammt. F rechnet Ausschnitte in Bildpunkte des Ortes um, dann in Meter.
 import json, math, sys
 from shapely.geometry import LineString, Point
 from shapely.ops import unary_union, nearest_points
 import networkx as nx
-F={'g':lambda x,y:(x,y),'w':lambda x,y:(360+x/3,200+y/3),'e':lambda x,y:(740+x/3,240+y/3),'n':lambda x,y:(860+x/2.5,45+y/2.5),'b':lambda x,y:(x+852,y-154.8)}
-def P(s):
-    f,r=s.split(' ',1); return [F[f](*map(float,p.split(','))) for p in r.split()]
-S=.7953; PX=256*2**17/360; C=math.cos(math.radians(17.2215))
-def ll(p): return (17.221505-(p[1]-416.4)/S/PX*C, -89.624995+(p[0]-763.5)/S/PX)
-LAT0,LON0=17.2215,-89.6240
-MY=110660.0; MX=111320*C
-def m(p):
-    a,o=ll(p); return [round((o-LON0)*MX,1), round((a-LAT0)*MY,1)]
+PX=256*2**17/360
+def ort(name, F, mitte, bildmitte, S, roads, paths, plazas, pyr, bld, stops, wasser=[]):
+    C=math.cos(math.radians(mitte[0])); MX=111320*C; MY=110660.0
+    P=lambda s:[F[s[0]](*map(float,p.split(','))) for p in s.split(' ')[1:]]
+    ll=lambda p:(mitte[0]-(p[1]-bildmitte[1])/S/PX*C, mitte[1]+(p[0]-bildmitte[0])/S/PX)
+    def m(p): a,o=ll(p); return [round((o-mitte[1])*MX,1), round((a-mitte[0])*MY,1)]
+    lines=[LineString(P(s)) for s in roads+paths]; fixed=[]
+    for i,l in enumerate(lines): # Enden an nahe Wege anschließen
+        c=list(l.coords)
+        for k in (0,-1):
+            for j,o in enumerate(lines):
+                if j==i or not 0<o.distance(Point(c[k]))<7: continue
+                n=nearest_points(o,Point(c[k]))[0]; fixed.append((c[k],(n.x,n.y)))
+    G=nx.Graph(); K=lambda p:(round(p[0],1),round(p[1],1))
+    for g in unary_union(lines).geoms:
+        c=list(g.coords)
+        for a,b in zip(c,c[1:]):
+            if K(a)!=K(b): G.add_edge(K(a),K(b))
+    for c,n in fixed: # Zielweg genau am Anschlusspunkt teilen
+        a,b=min(G.edges,key=lambda e:LineString(e).distance(Point(n))); x=K(n)
+        if x not in (a,b): G.remove_edge(a,b); G.add_edge(a,x); G.add_edge(x,b)
+        if K(c)!=x: G.add_edge(K(c),x)
+    print(name,'Teile',[len(c) for c in nx.connected_components(G)],file=sys.stderr)
+    G=G.subgraph(max(nx.connected_components(G),key=len)); N=list(G); ix={n:i for i,n in enumerate(N)}
+    print(name,'Punkte',len(N),{k:round(min(math.dist(n,P(v[0])[0]) for n in N)) for k,v in stops.items()},file=sys.stderr)
+    L=lambda x:[[m(p) for p in P(s)] for s in x]
+    return {'lat0':mitte[0],'lon0':mitte[1],'mx':round(MX,2),'my':MY,'strassen':L(roads),'wege':L(paths),'plaetze':L(plazas),'pyramiden':L(pyr),'gebaeude':L(bld),'wasser':L(wasser),
+        'orte':{k:{'xy':m(P(v[0])[0]),'radius':v[1]} for k,v in stops.items()},'netz':{'punkte':[m(n) for n in N],'kanten':[[ix[a],ix[b]] for a,b in G.edges]}}
+# ---------------------------------------------------------------- Tikal
+TF={'g':lambda x,y:(x,y),'w':lambda x,y:(360+x/3,200+y/3),'e':lambda x,y:(740+x/3,240+y/3),'n':lambda x,y:(860+x/2.5,45+y/2.5),'b':lambda x,y:(x+852,y-154.8)}
 roads=[
 'b 817,285 760,308 700,335 640,362 570,392','n 1390,490 1370,505 1200,718 1140,750 1040,762 975,728 770,785 700,825 645,772 310,760 230,775',
 'e 630,343 557,250 552,155 500,115 415,85 370,82 345,100 335,145 300,182 275,188 175,288 35,317',
@@ -42,39 +63,19 @@ bld=['w 628,488 655,492 632,590 608,588','w 880,1030 912,1030 915,1005 930,1005 
 'g 1137,591 1147,592 1141,640 1111,633 1114,625 1131,627','n 763,307 810,311 809,320 763,316','b 880,285 895,283 906,300 900,318 885,322 876,305','b 840,338 854,338 852,418 836,418']
 stops={'eingang':('b 817,285',30),'ceiba':('b 590,383',40),'q':('n 805,212',45),'r':('n 545,150',40),'plaza':('e 370,388',32),'t1':('e 440,415',22),'t2':('e 300,400',22),'nord':('e 395,325',26),'zentral':('e 350,505',26),
 't3':('w 1045,578',35),'n':('w 400,480',40),'t4':('w 97,300',40),'mundo':('w 640,882',45),'sieben':('w 1005,1060',40),'t5':('e 330,862',35),'g':('e 1207,1045',35)}
-lines=[LineString(P(s)) for s in roads+paths]
-# Enden an nahe Wege anschließen, danach an Kreuzungen teilen
-fixed=[]
-for i,l in enumerate(lines):
-    c=list(l.coords)
-    for k in (0,-1):
-        for j,o in enumerate(lines):
-            if j==i or not 0<o.distance(Point(c[k]))<7: continue
-            n=nearest_points(o,Point(c[k]))[0]; fixed.append(LineString([c[k],(n.x+(n.x-c[k][0])*.05,n.y+(n.y-c[k][1])*.05)]))
-G=nx.Graph(); K=lambda p:(round(p[0],1),round(p[1],1))
-for g in unary_union(lines+fixed).geoms:
-    c=list(g.coords)
-    for a,b in zip(c,c[1:]): G.add_edge(K(a),K(b),weight=math.dist(a,b))
-print('Teile',[len(c) for c in nx.connected_components(G)],file=sys.stderr)
-big=max(nx.connected_components(G),key=len)
-near=lambda p:min(big,key=lambda n:math.dist(n,p))
-order=list(stops)+['eingang']; legs=[]; tot=0
-for a,b in zip(order,order[1:]):
-    p,q=P(stops[a][0])[0],P(stops[b][0])[0]
-    r=nx.shortest_path(G,near(p),near(q),weight='weight'); r=[p]+list(r)+[q]; M=[m(x) for x in r]
-    d=sum(math.dist(x,y) for x,y in zip(M,M[1:])); tot+=d; print(a,b,round(d),file=sys.stderr); legs.append({'von':a,'nach':b,'meter':round(d),'punkte':M})
-print('gesamt',round(tot),file=sys.stderr)
-out={'lat0':LAT0,'lon0':LON0,'mx':round(MX,2),'my':MY,'strassen':[[m(p) for p in P(s)] for s in roads],'wege':[[m(p) for p in P(s)] for s in paths if s!='n 735,885 730,890'],
-'plaetze':[[m(p) for p in P(s)] for s in plazas],'pyramiden':[[m(p) for p in P(s)] for s in pyr],'gebaeude':[[m(p) for p in P(s)] for s in bld],
-'orte':{k:{'xy':m(P(v[0])[0]),'radius':v[1]} for k,v in stops.items()},'etappen':legs}
-open('js/karte.js','w').write('// Erzeugt von tools/karte.py. Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Angaben in Metern ab lat0/lon0.\nexport const KARTE = '+json.dumps(out,separators=(',',':'))+';\n')
-json.dump({k:ll(P(v[0])[0]) for k,v in stops.items()},sys.stderr); 
-if len(sys.argv)>1:
-    import cv2,numpy as np
-    im=cv2.imread(sys.argv[1]); im=cv2.resize(im,None,fx=2,fy=2)
-    D=lambda c,col,cl=False,t=1:cv2.polylines(im,[np.int32(np.array(c)*2)],cl,col,t,16)
-    for s in roads+paths: D(P(s),(200,0,0))
-    for s in pyr+bld: D(P(s),(0,0,220),True)
-    for s in plazas: D(P(s),(200,0,200),True)
-    for v in stops.values(): cv2.circle(im,tuple(np.int32(np.array(P(v[0])[0])*2)),int(v[1]/1.4347*2),(0,120,255),2,16)
-    cv2.imwrite('/home/claude/check.jpg',im[80:1300,700:3054])
+tikal=ort('tikal',TF,(17.221505,-89.624995),(763.5,416.4),.7953,roads,paths,plazas,pyr,bld,stops)
+# ---------------------------------------------------------------- Yaxhá
+YF={'h':lambda x,y:(x,y),'p':lambda x,y:(350+x/4,440+y/4),'r':lambda x,y:(620+x/3.5,700+y/3.5),'s':lambda x,y:(356.4+x/2,770+y/2),'z':lambda x,y:(x+186.4,y+390)}
+yaxha=ort('yaxha',YF,(17.0760,-89.4020),(600,523.5),1,
+['z 645,715 700,777 730,760 905,838 935,828 970,830 1065,903 1095,985','z 835,805 832,770 845,735 912,600 960,520 945,465 855,358 873,322 915,295 960,215 945,150 948,55','z 380,718 400,762 490,850 582,925 590,990'],
+['s 950,660 920,605 910,548','s 910,548 940,490 990,410 1030,310 1058,280','r 930,720 950,500','r 310,262 450,285 580,310 640,360 700,380 780,455 840,473 900,465 950,495 1050,540 1110,520 1140,495 1190,500',
+'s 910,548 860,490 810,465 740,340 690,300 600,160 555,80','p 1165,1520 1130,1475 1040,1370 930,1305 730,1275 610,1240 445,1255','p 1130,1475 950,1420 870,1435 640,1398 550,1437 455,1425','p 445,1255 425,1325 455,1425 450,1465 415,1480','h 453,810 439,877',
+'s 165,215 130,330 75,520 20,692','p 680,1130 730,1275','p 445,1255 680,1130 735,1080 640,1015 670,655 625,655 590,570 512,425 512,370 565,120 570,0','p 735,1080 800,1052 885,1120 980,1190 1060,1240 1200,1258 1330,1325 1430,1337','p 980,1190 940,1300',
+'p 670,655 735,625 820,608 960,612 1040,585 1140,610 1290,695 1325,745 1275,1165 1430,1337','p 735,625 745,500 705,460 760,415 750,320 712,280 715,160 565,120','p 512,370 340,435 245,520 200,570 190,710 95,740 60,790 50,925 240,1110 370,1190 445,1255','p 95,740 140,795 200,805',
+'h 492,440 494,350 500,283 505,235','h 500,283 560,286 617,290','s 20,692 70,700 190,742 280,762 355,740 400,760 440,782 460,780'],
+['p 632,125 1068,178 1000,620 557,567','p 905,1122 1103,1150 1065,1432 868,1405','r 1030,298 1365,345 1320,672 995,632','r 695,610 1015,660 965,700 928,830 932,930 770,900 660,850','s 815,470 870,490 912,540 925,520 942,530 915,560 925,605 885,605 880,520 835,515 790,535','h 463,170 578,181 572,279 455,262'],
+['s 828,518 885,523 877,583 823,577','r 1160,830 1290,850 1270,955 1140,935','p 775,178 897,192 885,328 758,317','p 640,305 750,320 735,425 628,412','p 888,338 1015,350 1003,470 873,455','r 1048,450 1105,458 1097,508 1042,500','r 1275,487 1330,492 1322,545 1268,540','p 145,762 315,778 297,967 122,950','h 467,193 488,194 487,216 465,215','h 522,196 541,200 540,220 519,217','h 543,219 562,220 561,241 540,239','p 1135,873 1247,885 1232,1010 1120,995'],
+['p 753,810 837,812 823,1043 745,1038','p 480,602 585,610 545,1200 432,1193','p 725,1290 770,1295 765,1360 722,1355','p 800,1300 840,1303 835,1362 795,1358','r 705,732 750,740 735,832 685,825','p 620,420 690,428 682,490 613,480','p 640,495 738,505 735,545 632,535','p 715,552 835,560 832,595 712,588','s 985,500 1020,535 1005,600 995,635 962,630 960,565','r 1010,745 1035,745 1030,795 1003,792','r 997,810 1022,812 1015,860 993,858','r 990,865 1015,870 1005,940 980,935'],
+{'eingang':('s 945,655',30),'yc':('s 908,552',34),'yb':('r 915,755',36),'ya':('r 1120,518',38),'yball':('p 735,1272',36),'yn':('p 752,420',36),'ym':('h 505,238',42),'ysee':('s 26,680',45),'yf':('p 97,742',36)},
+['z -186,365 -168,375 -105,490 -45,530 33,575 33,635 125,737 165,745 275,825 375,850 440,905 490,985 490,1300 -400,1300 -400,350'])
+open('js/karte.js','w').write('// Erzeugt von tools/karte.py. Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Angaben in Metern ab lat0/lon0.\nexport const KARTEN = '+json.dumps({'tikal':tikal,'yaxha':yaxha},separators=(',',':'))+';\n')

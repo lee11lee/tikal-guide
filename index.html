@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tikal Guide</title>
+<title>Maya Guide: Tikal und Yaxhá</title>
 <meta name="theme-color" content="#1f3a2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tikal">
+<meta name="apple-mobile-web-app-title" content="Maya Guide">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -17,14 +17,15 @@
 <body>
 <header id="ziel"></header>
 <main>
-  <section id="karte"><canvas aria-label="Karte von Tikal mit Route und Stopps"></canvas>
+  <section id="karte"><canvas aria-label="Karte mit Route und Stopps"></canvas>
     <div class="knoepfe"><button data-tu="ich" aria-label="Zu meinem Standort"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button data-tu="alles" aria-label="Ganze Route zeigen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     <div id="hinweis" role="status"></div></section>
   <section id="stopps" hidden></section>
+  <section id="touren" hidden></section>
   <section id="laden" hidden></section>
 </main>
 <div id="player" hidden></div>
-<nav><button data-seite="karte" class="an">Karte</button><button data-seite="stopps">Stopps</button><button data-seite="laden">Vorbereiten</button></nav>
+<nav><button data-seite="karte" class="an">Karte</button><button data-seite="stopps">Stopps</button><button data-seite="touren">Touren</button><button data-seite="laden">Vorbereiten</button></nav>
 <dialog id="detail"></dialog>
 <script type="module" src="js/app.js"></script>
 </body>

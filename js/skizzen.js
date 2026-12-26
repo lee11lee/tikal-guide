@@ -1,5 +1,5 @@
 // Eigene, vereinfachte Skizzen zu den Stopps (SVG). Nicht maßstabsgetreu, wo nichts anderes dabeisteht.
-import { KARTE } from './karte.js';
+import { KARTEN } from './karte.js';
 import { abstand, richtung } from './standort.js';
 const T = (x, y, t, k = '', a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" class="${k}">${t}</text>`;
 const L = (x1, y1, x2, y2, k = 'l') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${k}"/>`;
@@ -40,7 +40,12 @@ const S = {
   mundo: () => svg(R(40, 78, 58, 58) + R(50, 88, 38, 38) + R(60, 98, 18, 18) + R(238, 30, 26, 152, 'g') + [44, 98, 152].map(y => R(243, y, 16, 18)).join('') + `<circle cx="98" cy="107" r="5" class="i"/>` + [[36, 'Sonnenwende Juni'], [107, 'Tagundnachtgleiche'], [178, 'Sonnenwende Dez.']].map(([y]) => L(98, 107, 292, y, 'o')).join('') + [36, 107, 178].map(y => `<circle cx="302" cy="${y}" r="9" class="so"/>`).join('') + T(69, 154, 'Pyramide', 'b') + T(250, 198, 'Ostplattform', 'b') + T(232, 28, 'Juni', 'k', 'end') + T(232, 100, 'März/Sept.', 'k', 'end') + T(232, 176, 'Dezember', 'k', 'end'), 'Die E-Gruppe: ein Sonnenkalender (Norden ist oben)'),
   sieben: () => svg(R(70, 60, 200, 120, 'g') + [0, 1, 2, 3, 4, 5, 6].map(i => R(276, 62 + i * 17, i === 3 ? 26 : 20, 14)).join('') + [0, 1, 2, 3].map(i => R(92 + i * 46, 28, 14, 26)).join('') + [0, 1, 2].map(i => `<path d="M${110 + i * 46} 41H${134 + i * 46}" class="o"/>`).join('') + T(170, 20, 'drei Ballspielplätze', 'k') + T(170, 124, 'Platz', 'b') + T(262, 124, '7 Tempel', 'k', 'end') + R(110, 184, 120, 12) + T(170, 208, 'Palastbauten', 'k'), 'Der Platz von oben (Norden ist oben)'),
   t5: () => svg(tempel(170, 184, 176, 168, 7, { rund: 7, treppe: 0.34, o: 0.3 }) + L(50, 184, 290, 184) + L(286, 184, 286, 16) + T(292, 104, '57 m', 'b', 'start') + T(52, 160, 'runde', 'k') + T(52, 173, 'Ecken', 'k') + T(170, 201, 'Treppe 20 m breit, etwa 90 Stufen', 'k') + L(198, 36, 226, 36) + T(230, 40, 'Kamm', 'k', 'start') + L(176, 66, 226, 66) + T(230, 70, 'Raum', 'k', 'start'), 'Riesige Fassade, dahinter ein Raum von 90 cm Tiefe'),
+  yc: () => S.mundo(),
+  ya: () => svg(zwilling(), 'Der Plan der Anlage: zwei Pyramiden, dazwischen der Festplatz'),
+  yball: () => svg('<path d="M20 150H60V70L130 130V150Z" class="s"/><path d="M320 150H280V70L210 130V150Z" class="s"/>' + L(20, 150, 320, 150) + '<circle cx="170" cy="96" r="13" class="d"/><path d="M118 112Q144 72 158 88" class="o"/><path d="M184 88Q200 74 224 112" class="o"/>' + T(170, 172, 'Spielfeld', 'b') + T(66, 60, 'Mauer', 'k') + T(276, 60, 'Mauer', 'k') + T(170, 70, 'Ball aus Vollgummi', 'k'), 'Querschnitt: Der Ball springt von den schrägen Mauern zurück', 185),
+  yn: () => svg(R(70, 20, 200, 160, 'g') + [[135, 28, 70], [214, 70, 58], [68, 66, 54]].map(([x, y, w]) => [0, 0.17, 0.34].map(k => R(x + w * k, y + w * k, w * (1 - 2 * k), w * (1 - 2 * k))).join('')).join('') + `<path d="M150 184H190" class="o"/><circle cx="168" cy="140" r="5" class="i"/>` + T(170, 198, 'Zugang', 'k') + T(60, 60, 'West', 'k', 'end') + T(280, 64, 'Ost', 'k', 'start') + T(212, 40, 'Nord, 27 m', 'k', 'start'), 'Drei Pyramiden um einen Platz (Norden ist oben)'),
   g: () => svg([['II', 38], ['I', 47], ['III', 55], ['V', 57], ['IV', 65]].map(([n, h], i) => { const x = 48 + i * 61; return tempel(x, 172, 30 + h * 0.4, h * 2.3, 6, { treppe: 0.28 }) + T(x, 189, n, 'b') + T(x, 203, h + ' m', 'k'); }).join('') + L(10, 172, 330, 172), 'Rückblick: die fünf großen Tempel im Vergleich'),
 };
-const mitte = i => [0, 1].map(a => KARTE.pyramiden[i].reduce((s, p) => s + p[a], 0) / KARTE.pyramiden[i].length);
-export const skizze = id => S[id]();
+const PYR = KARTEN.tikal.pyramiden;
+const mitte = i => [0, 1].map(a => PYR[i].reduce((s, p) => s + p[a], 0) / PYR[i].length);
+export const skizze = id => S[id]?.() || '';

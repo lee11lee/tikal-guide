@@ -1,6 +1,6 @@
 // Alles liegt im Cache und wird zuerst von dort geladen: Die App startet ohne Netz und auch bei schlechtem Empfang sofort.
 // Bei Änderungen NAME hier und "name" in dateien.json gemeinsam hochzählen.
-const NAME = 'tikal-v1';
+const NAME = 'tikal-v2';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const { dateien } = await (await fetch('dateien.json', { cache: 'reload' })).json();
   const c = await caches.open(NAME);
