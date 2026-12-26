@@ -97,7 +97,7 @@ function zeigePlayer(nurZeit) {
   const s = player.stopp, p = $('#player');
   p.hidden = !s;
   if (!s) return;
-  const z = player.zeit, info = z ? `${minuten(z[0])} / ${minuten(z[1])}` : 'iPhone-Stimme (kein Gemini-Ton geladen)';
+  const z = player.zeit, info = z ? `${minuten(z[0])} / ${minuten(z[1])}` : 'iPhone-Stimme';
   if (!nurZeit || !p.firstChild) p.innerHTML = `<div class="oben"><button class="titel" data-stopp="${s.id}"><b>${STOPPS.indexOf(s) + 1}. ${sicher(s.titel)}</b><small></small></button><button class="rund" data-tu="tempo" aria-label="Tempo">${String(zustand.tempo).replace('.', ',')}×</button><button class="rund" data-tu="zurueck" aria-label="15 Sekunden zurück">−15</button><button class="rund gross" data-tu="play" aria-label="${player.laeuft ? 'Pause' : 'Abspielen'}">${player.laeuft ? BILD.pause : BILD.play}</button><button class="rund" data-tu="vor" aria-label="15 Sekunden vor">+15</button></div><input type="range" min="0" max="1000" aria-label="Stelle im Audio">`;
   p.querySelector('small').textContent = info;
   if (!schiebt) p.querySelector('input').value = player.anteil * 1000;
