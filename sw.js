@@ -1,6 +1,6 @@
 // Alles liegt im Cache und wird zuerst von dort geladen: Die App startet ohne Netz und auch bei schlechtem Empfang sofort.
-// Bei Änderungen NAME hier und "name" in dateien.json gemeinsam hochzählen.
-const NAME = 'tikal-v2';
+// Die Versionsnummer zählt tools/version.py hoch.
+const NAME = 'tikal-v3';
 self.addEventListener('install', e => e.waitUntil((async () => {
   const { dateien } = await (await fetch('dateien.json', { cache: 'reload' })).json();
   const c = await caches.open(NAME);
@@ -12,6 +12,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   await self.clients.claim();
 })()));
 self.addEventListener('fetch', e => {
+  if (e.request.cache === 'no-store') return; // Versionsprüfung geht immer direkt ins Netz
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
   e.respondWith((async () => {
     const c = await caches.open(NAME);

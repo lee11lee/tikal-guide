@@ -13,7 +13,7 @@ Ohne Gemini-Ton liest die iPhone-Stimme vor. Der Schlüssel liegt nur auf dem Ge
 - `js/stopps.js` Texte, `js/touren.js` Touren, `js/tour.js` Wegsuche, `js/fotos.js` Fotos mit Nachweis, `js/paket.js` ZIP zum Teilen
 - `js/karte.js` Karte und Wegenetz (erzeugt von `tools/karte.py`), `js/skizzen.js` Zeichnungen
 - `js/standort.js` GPS und Kompass, `js/player.js` Ton, `js/gemini.js` Vertonung und MP3, `js/speicher.js` Speicher
-- `sw.js` Offline-Cache. Bei Änderungen die Versionsnummer in `sw.js` **und** `dateien.json` hochzählen.
+- `sw.js` Offline-Cache. Vor jedem Hochladen `python3 tools/version.py` aufrufen, sonst bekommen installierte Apps die Änderung nicht.
 
 ## Audios teilen
 „Vorbereiten“ → „Audios exportieren“ erzeugt eine ZIP-Datei. Andere öffnen die App und wählen dort „Audios importieren“. Ein Gemini-Konto ist dafür nicht nötig.

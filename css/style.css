@@ -39,3 +39,4 @@ summary{font-weight:600;color:var(--gruen);min-height:44px;display:flex;align-it
 #stopps img{width:64px;height:50px;object-fit:cover;border-radius:8px;flex:none}
 .foto{padding:0;overflow:hidden;margin-bottom:12px}.foto img{width:100%;max-height:60vh;object-fit:cover;display:block}.foto>b{display:block;padding:9px 14px;font-size:.92rem;color:var(--gruen)}.foto figcaption{text-align:left;padding:2px 14px 12px;color:var(--tinte)}.foto small{display:block;color:var(--leise);font-size:.76rem;margin-top:2px}.ohne{background:var(--blatt);border:1px solid var(--linie);border-radius:12px;padding:12px 14px}
 nav button{font-size:.88rem;padding:0 2px}
+.version{display:flex;align-items:center;gap:12px;background:var(--blatt);border:1px solid var(--linie);border-radius:12px;padding:12px 14px}.version div{flex:1}.version b{display:block}.version small{color:var(--leise)}#laden .version+p:empty{display:none}#laden .version~h2:first-of-type{margin-top:20px}

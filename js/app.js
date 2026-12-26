@@ -4,6 +4,7 @@ import { TOUREN, SEHEN } from './touren.js';
 import { T, ORTE, nach, nummer, waehle, berechne, weg, km } from './tour.js';
 import { FOTOS } from './fotos.js';
 import { packe, entpacke } from './paket.js';
+import { VERSION, STAND } from './version.js';
 import { zustand, merke, holeTon, setzeTon, loescheToene, summe } from './speicher.js';
 import { player } from './player.js';
 import { ort, beiOrt, startGps, startKompass, setzeTest, abstand, richtung, himmel, ortWechsel } from './standort.js';
@@ -164,7 +165,8 @@ async function zeigeLaden() {
   const mb = da.reduce((a, s) => a + toene[s.id].bytes, 0) / 1e6, e = $('#laden');
   const punkt = (ok, t) => `<li class="${ok ? 'ok' : ''}"><i>${ok ? '✓' : '!'}</i><span>${t}</span></li>`;
   const tipp = document.activeElement?.id === 'schluessel' ? $('#schluessel').value : null;
-  e.innerHTML = `<h2>Bereit für offline?</h2><ul class="liste">
+  e.innerHTML = `<div class="version"><div><b>Version ${VERSION}</b><small>vom ${STAND}</small></div><button class="neben" data-tu="neu">Aktualisieren</button></div><p id="neumeldung" role="status">${neuMeldung}</p>
+    <h2>Bereit für offline?</h2><ul class="liste">
     ${punkt(INSTALLIERT, INSTALLIERT ? 'App liegt auf dem Home-Bildschirm' : '<b>Zuerst:</b> in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach die App dort öffnen und erst dann den Ton laden, sonst landet er am falschen Ort.')}
     ${punkt(offline, offline ? 'Karte, Texte und Skizzen sind gespeichert' : 'App-Dateien werden gespeichert. Mit Internet kurz offen lassen, dann neu öffnen.')}
     ${punkt(neu === T.stopps.length, `Ton für „${sicher(T.tour.name)}“: ${neu} von ${T.stopps.length}. Insgesamt ${n} von ${STOPPS.length} Stopps${n ? ` (${mb.toFixed(1).replace('.', ',')} MB)` : ''}.${neu < T.stopps.length ? ' Fehlende liest die iPhone-Stimme vor.' : ''}${alt ? ` ${alt} ${alt === 1 ? 'Datei hat' : 'Dateien haben'} noch den alten Text und ${alt === 1 ? 'wird' : 'werden'} beim Laden ersetzt.` : ''}`)}</ul>
@@ -184,6 +186,24 @@ async function zeigeLaden() {
     <p class="klein">Kartendaten © OpenStreetMap-Mitwirkende (ODbL). MP3-Umwandlung: LAME über lamejs (LGPL). Quellen der Texte: Penn Museum (Expedition Magazine), Teobert Maler 1911, Mesoweb, Popol Vuh, Scientific Reports 2020, Wikipedia.</p><details><summary>Fotonachweise</summary><ul class="nachweis">${Object.values(FOTOS).flat().map(f => `<li><a href="${f.seite}" target="_blank" rel="noopener">${sicher(f.text)}</a>: ${sicher(f.von)}, ${f.lizenz}</li>`).join('')}</ul><p class="klein">Alle von Wikimedia Commons, verkleinert und zugeschnitten.</p></details>`;
 }
 const melden = t => { meldung = t; const m = $('#meldung'); if (m) m.textContent = t; };
+let neuMeldung = '';
+const neuMelden = t => { neuMeldung = t; const m = $('#neumeldung'); if (m) m.textContent = t; };
+async function aktualisiere() {
+  neuMelden('Suche nach einer neuen Version …');
+  let online;
+  try {
+    const a = await fetch('dateien.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!a.ok) throw 0;
+    online = Number(/\d+$/.exec((await a.json()).name)[0]);
+  } catch { return neuMelden(`Keine Verbindung. Auf diesem Gerät läuft Version ${VERSION}.`); }
+  if (online <= VERSION) return neuMelden(`Du hast die neueste Version (${VERSION}).`);
+  if (laedt) return neuMelden(`Version ${online} ist da. Warte, bis der Ton fertig geladen ist, und tippe dann nochmal.`);
+  neuMelden(`Version ${online} wird geladen …`);
+  player.pause();
+  navigator.serviceWorker?.addEventListener('controllerchange', () => location.reload());
+  try { const r = await navigator.serviceWorker.getRegistration(); if (!r) throw 0; await r.update(); if (!r.installing && !r.waiting) location.reload(); } catch { return neuMelden('Das hat nicht geklappt. Bitte später nochmal versuchen.'); }
+  setTimeout(() => neuMelden(`Version ${online} lädt noch. Falls nichts passiert, schließ die App und öffne sie neu.`), 45000);
+}
 const pause = ms => new Promise(r => setTimeout(r, ms));
 async function ladeTon(welche) {
   if (laedt) return;
@@ -271,6 +291,7 @@ async function leseEin(dateien) {
 
 // ---------------------------------------------------------------- Bedienung
 const TUN = {
+  neu: aktualisiere,
   start: starteTour,
   ich: () => { startGps(); if (!karte.zuMir()) { hinweis = { text: ort.fehler || 'Standort wird gesucht.' }; zeigeHinweis(); hinweis = null; } },
   alles: () => karte.passend(),
